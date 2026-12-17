@@ -253,6 +253,14 @@ mod test {
     }
 
     #[test]
+    fn test_multipoint_contains_multipoint_with_signed_zero() {
+        let positive = MultiPoint::new(vec![point! {x: 0.0, y: 0.0}, point! {x: 1.0, y: 1.0}]);
+        let negative = MultiPoint::new(vec![point! {x: -0.0, y: 0.0}, point! {x: 1.0, y: 1.0}]);
+        assert!(positive.contains(&negative));
+        assert!(negative.contains(&positive));
+    }
+
+    #[test]
     fn test_multipoint_contains_multipoint() {
         let pt_a = coord! {x: 0., y: 0.};
         let pt_b = coord! {x: 10., y: 10.};

@@ -113,8 +113,21 @@ relate_impl![
 
 #[cfg(test)]
 mod tests {
+    use super::Relate;
+    use crate::wkt;
+
     #[test]
     fn run_jts_relate_tests() {
         jts_test_runner::assert_jts_tests_succeed("*Relate*.xml");
+    }
+
+    /// `0.0` and `-0.0` are the same position, so these squares share the edge x = 0.
+    #[test]
+    fn relate_treats_signed_zeros_as_one_point() {
+        let a = wkt!(POLYGON((0.0 0.0,10.0 0.0,10.0 10.0,0.0 10.0,0.0 0.0)));
+        let b = wkt!(POLYGON((-0.0 0.0,-0.0 10.0,-10.0 10.0,-10.0 0.0,-0.0 0.0)));
+        assert!(a.relate(&b).is_touches());
+        let b_positive_zero = wkt!(POLYGON((0.0 0.0,0.0 10.0,-10.0 10.0,-10.0 0.0,0.0 0.0)));
+        assert_eq!(a.relate(&b), a.relate(&b_positive_zero));
     }
 }

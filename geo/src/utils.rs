@@ -90,9 +90,13 @@ use std::cmp::Ordering;
 
 /// Compare two coordinates lexicographically: first by the
 /// x coordinate, and break ties with the y coordinate.
+///
+/// `0.0` and `-0.0` compare as equal, since they are the same position. `NaN`
+/// coordinates are ordered using [`GeoNum::total_cmp`] rather than panicking.
 #[inline]
 pub fn lex_cmp<T: GeoNum>(p: &Coord<T>, q: &Coord<T>) -> Ordering {
-    p.x.total_cmp(&q.x).then(p.y.total_cmp(&q.y))
+    let cmp = |a: T, b: T| a.partial_cmp(&b).unwrap_or_else(|| a.total_cmp(&b));
+    cmp(p.x, q.x).then(cmp(p.y, q.y))
 }
 
 /// Compute index of the least point in slice. Comparison is
@@ -119,7 +123,30 @@ pub fn normalize_longitude<T: CoordFloat + FromPrimitive>(coord: T) -> T {
 
 #[cfg(test)]
 mod test {
-    use super::{partial_max, partial_min};
+    use super::{lex_cmp, partial_max, partial_min};
+    use geo_types::coord;
+    use std::cmp::Ordering;
+
+    #[test]
+    fn test_lex_cmp_treats_signed_zeros_as_equal() {
+        let a = coord! { x: 0.0_f64, y: 0.0 };
+        let b = coord! { x: -0.0_f64, y: -0.0 };
+        assert_eq!(lex_cmp(&a, &b), Ordering::Equal);
+        assert_eq!(lex_cmp(&b, &a), Ordering::Equal);
+        // the tie on x is broken by y
+        let c = coord! { x: -0.0_f64, y: 1.0 };
+        assert_eq!(lex_cmp(&a, &c), Ordering::Less);
+        assert_eq!(lex_cmp(&c, &b), Ordering::Greater);
+    }
+
+    #[test]
+    fn test_lex_cmp_orders_nan() {
+        let a = coord! { x: f64::NAN, y: 0.0 };
+        let b = coord! { x: 1.0, y: 0.0 };
+        assert_eq!(lex_cmp(&a, &b), Ordering::Greater);
+        assert_eq!(lex_cmp(&b, &a), Ordering::Less);
+        assert_eq!(lex_cmp(&a, &a), Ordering::Equal);
+    }
 
     #[test]
     fn test_partial_max() {

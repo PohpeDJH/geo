@@ -59,10 +59,22 @@ impl<F: GeoFloat> Validation for MultiPolygon<F> {
 
 #[cfg(test)]
 mod tests {
-    use super::super::assert_validation_errors;
+    use super::super::{assert_valid, assert_validation_errors};
     use super::*;
     use crate::algorithm::validation::RingRole;
     use crate::wkt;
+
+    #[test]
+    fn test_multipolygon_valid_touching_at_signed_zero() {
+        // The squares touch at a single point, which one of them writes as `-0.0`.
+        let multi_polygon = wkt!(
+            MULTIPOLYGON (
+                ((-10.0 -10.0, -0.0 -10.0, -0.0 -0.0, -10.0 -0.0, -10.0 -10.0)),
+                ((0.0 0.0, 10.0 0.0, 10.0 10.0, 0.0 10.0, 0.0 0.0))
+            )
+        );
+        assert_valid!(&multi_polygon);
+    }
 
     #[test]
     fn test_multipolygon_invalid() {
